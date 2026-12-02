@@ -5,6 +5,7 @@ through the real pyroute2/nftables adapters and checks the kernel's routing deci
 Never run this directly on a host network namespace.
 """
 
+import asyncio
 import json
 import subprocess
 import sys
@@ -16,6 +17,9 @@ sys.path[:0] = [str(Path(__file__).parents[2] / "src"), str(Path(__file__).paren
 from factories import VPN_UUID, rule, vpn, wifi  # noqa: E402
 
 from routepilot.application.services.plan_compiler import PlanCompiler  # noqa: E402
+from routepilot.application.services.policy_apply_service import (  # noqa: E402
+    PolicyApplyService,
+)
 from routepilot.application.services.reconciliation_service import (  # noqa: E402
     ReconciliationService,
 )
@@ -24,11 +28,17 @@ from routepilot.domain.policy.action_type import ActionType  # noqa: E402
 from routepilot.infrastructure.adapters.json_plan_journal_adapter import (  # noqa: E402
     JsonPlanJournalAdapter,
 )
+from routepilot.infrastructure.adapters.mock_discovery_adapter import (  # noqa: E402
+    MockDiscoveryAdapter,
+)
 from routepilot.infrastructure.adapters.nftables_firewall_adapter import (  # noqa: E402
     NftablesFirewallAdapter,
 )
 from routepilot.infrastructure.adapters.pyroute2_routing_adapter import (  # noqa: E402
     Pyroute2RoutingAdapter,
+)
+from routepilot.infrastructure.adapters.systemd_resolved_adapter import (  # noqa: E402
+    SystemdResolvedAdapter,
 )
 
 
@@ -113,6 +123,14 @@ def main() -> None:
     assert sh("ip", "route", "show", "table", str(RoutingLayout.GUARD_TABLE)).strip() == ""
     assert not firewall.is_table_present()
     assert journal.load() is None
+
+    # The CLI and GUI apply from inside asyncio.run(); netlink must not nest in that loop.
+    service_api = PolicyApplyService(
+        MockDiscoveryAdapter(connections), SystemdResolvedAdapter(), service
+    )
+    asyncio.run(service_api.apply(rules))
+    assert "dev wlo1" in route_get("198.51.100.10"), route_get("198.51.100.10")
+    service.emergency_reset()
 
     print(json.dumps({"ok": True}))
 

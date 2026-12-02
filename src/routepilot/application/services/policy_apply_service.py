@@ -38,5 +38,7 @@ class PolicyApplyService:
     async def apply(self, rules: list[RoutingRule]) -> RoutePilotPlan:
         """Builds the plan for ``rules`` and converges the kernel to it."""
         plan = await self.build_plan(rules)
-        self._reconciliation.apply_plan(plan)
+        # Netlink calls are synchronous and run their own event loop, which cannot nest inside
+        # this one, so the kernel work happens in a worker thread.
+        await asyncio.to_thread(self._reconciliation.apply_plan, plan)
         return plan

@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-02
+
+### Fixed
+- Applying the policy failed with "This event loop is already running" (and rolled everything
+  back), so no rule could be applied from the GUI or `routepilot apply`. Netlink work now runs in
+  a worker thread. A kernel integration test now covers applying from inside an event loop.
+
 ## [0.2.0] - 2026-11-21
 
 A rework of the routing engine and the desktop UI. Re-apply your policy after upgrading;
@@ -68,6 +75,7 @@ leftovers from 0.1.x are cleaned up automatically.
   plan compiler, nftables/pyroute2 adapters, PyQt6 GUI with Overview, Rules, Connections,
   Diagnostics and Settings, CLI and recovery tool.
 
-[Unreleased]: https://github.com/pedramkhademi619/routepilot/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/pedramkhademi619/routepilot/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/pedramkhademi619/routepilot/releases/tag/v0.2.1
 [0.2.0]: https://github.com/pedramkhademi619/routepilot/releases/tag/v0.2.0
 [0.1.0]: https://github.com/pedramkhademi619/routepilot/tree/v0.1.0

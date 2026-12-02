@@ -45,3 +45,23 @@ async def test_build_plan_does_not_touch_the_kernel() -> None:
     await service.build_plan([rule("Net", "198.51.100.0/24")])
 
     reconciliation.apply_plan.assert_not_called()
+
+
+async def test_kernel_work_never_runs_inside_the_event_loop() -> None:
+    """Regression: pyroute2 raised "This event loop is already running" when applying."""
+    import asyncio
+
+    def fail_if_loop_is_running(_plan: object) -> bool:
+        try:
+            asyncio.get_running_loop()
+        except RuntimeError:
+            return True
+        raise AssertionError("apply_plan was called inside a running event loop")
+
+    reconciliation = MagicMock(spec=ReconciliationService)
+    reconciliation.apply_plan.side_effect = fail_if_loop_is_running
+    service = PolicyApplyService(MockDiscoveryAdapter([wifi()]), FakeResolver(), reconciliation)
+
+    await service.apply([rule("Net", "198.51.100.0/24")])
+
+    reconciliation.apply_plan.assert_called_once()
