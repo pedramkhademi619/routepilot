@@ -87,6 +87,15 @@ This creates a virtual environment inside the checkout, links `routepilot` and `
 into `~/.local/bin`, and adds RoutePilot to your application menu. Run the script again after
 `git pull` to update; remove it with `./scripts/install_desktop.sh --uninstall`.
 
+### As a .deb package (Debian/Ubuntu)
+
+```bash
+./packaging/build_deb.sh                 # needs uv; writes dist/routepilot_<version>_<arch>.deb
+sudo apt install ./dist/routepilot_*.deb
+```
+
+The app is installed in `/opt/routepilot` and no longer depends on the checkout.
+
 ### With pipx
 
 ```bash
